@@ -33,6 +33,23 @@ function colLetter(index: number): string {
   return s;
 }
 
+type SheetsClient = ReturnType<typeof google.sheets>;
+const knownTabs = new Set<string>();
+
+/** Crea la pestaña si no existe (antes, un nombre distinto hacía fallar cada envío). */
+async function ensureTab(sheets: SheetsClient, spreadsheetId: string, sheetName: string) {
+  if (knownTabs.has(sheetName)) return;
+  const meta = await sheets.spreadsheets.get({ spreadsheetId, fields: "sheets.properties.title" });
+  const titles = (meta.data.sheets ?? []).map((s) => s.properties?.title ?? "");
+  if (!titles.includes(sheetName)) {
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: { requests: [{ addSheet: { properties: { title: sheetName } } }] },
+    });
+  }
+  knownTabs.add(sheetName);
+}
+
 async function appendRow(sheetName: string, headers: string[], row: string[]) {
   const spreadsheetId = process.env.GOOGLE_SHEETS_SPREADSHEET_ID;
   if (!spreadsheetId) {
@@ -40,6 +57,7 @@ async function appendRow(sheetName: string, headers: string[], row: string[]) {
   }
 
   const sheets = google.sheets({ version: "v4", auth: getAuth() });
+  await ensureTab(sheets, spreadsheetId, sheetName);
   const quoted = quoteSheetName(sheetName);
   const lastCol = colLetter(headers.length - 1);
   const headerRange = `${quoted}!A1:${lastCol}1`;
@@ -136,6 +154,11 @@ const ASESOR_HEADERS = [
 /** Postulaciones al Programa de Asesores (pestaña propia del mismo spreadsheet). */
 export async function mirrorAsesor(row: string[]): Promise<boolean> {
   if (!sheetsEnabled) return false;
-  const sheetName = process.env.GOOGLE_SHEETS_ASESORES_SHEET_NAME || "Asesores";
+  // La pestaña real del spreadsheet se llama "Captadores" (en .env.local va como
+  // GOOGLE_SHEETS_CAPTADORES_SHEET_NAME). Antes se buscaba "Asesores", que no existe.
+  const sheetName =
+    process.env.GOOGLE_SHEETS_ASESORES_SHEET_NAME ||
+    process.env.GOOGLE_SHEETS_CAPTADORES_SHEET_NAME ||
+    "Captadores";
   return withRetry(() => appendRow(sheetName, ASESOR_HEADERS, row));
 }

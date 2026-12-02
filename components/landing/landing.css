@@ -298,3 +298,44 @@ input::placeholder, textarea::placeholder { color: #6b6585; opacity: 1; }
     }
   }
 }
+
+/* Barras del mini gráfico del hero: crecen una vez al cargar. */
+@keyframes hc-bar { from { transform: scaleY(0); } }
+
+/* Banda de respaldo legal (marquesina). Dos grupos de al menos el ancho de la
+   pantalla: desplazar -50% es exactamente un grupo, así el bucle no deja hueco. */
+.trust-band { display: flex; align-items: center; gap: 20px; padding: 14px 0 14px 20px; background: #fff; border-top: 1px solid rgba(28,15,76,.08); border-bottom: 1px solid rgba(28,15,76,.08); }
+.trust-label { flex-shrink: 0; padding-right: 18px; border-right: 1px solid rgba(28,15,76,.15); font-size: 13px; font-weight: 800; color: #1c0f4c; white-space: nowrap; }
+.trust-marquee { flex: 1; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.trust-track { display: flex; width: max-content; animation: marquee-ltr 38s linear infinite; }
+.trust-group { display: flex; flex-shrink: 0; min-width: 100vw; justify-content: space-around; align-items: center; gap: 48px; padding-right: 48px; }
+.trust-item { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 13px; font-weight: 700; color: rgba(15,10,46,.7); }
+.trust-item img { height: 28px; width: auto; object-fit: contain; }
+.trust-marquee:hover .trust-track, .trust-marquee:focus-within .trust-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .trust-track { animation: none; }
+  .trust-group[aria-hidden] { display: none; }
+  .trust-group { min-width: 0; flex-wrap: wrap; justify-content: center; }
+}
+@media (max-width: 767px) { .trust-label { display: none; } .trust-band { padding-left: 0; } }
+
+/* ── Móvil: estructura y uso táctil ─────────────────────────────────────── */
+/* Slider: pista fina pero área táctil de 28 px y un pulgar grande. */
+section input[type="range"] { -webkit-appearance: none !important; appearance: none !important; height: 28px !important; background-size: 100% 6px !important; background-position: center !important; background-repeat: no-repeat !important; background-color: transparent !important; cursor: pointer; touch-action: pan-y; }
+section input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid #bc45e9; box-shadow: 0 4px 12px rgba(28,15,76,.25); }
+section input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #bc45e9; box-shadow: 0 4px 12px rgba(28,15,76,.25); }
+section input[type="range"]::-moz-range-track { background: transparent; }
+section input[type="range"]:focus-visible { outline: 2px solid #bc45e9; outline-offset: 4px; border-radius: 99px; }
+/* Carruseles sin barra de scroll visible. */
+section [style*="scroll-snap-type"]::-webkit-scrollbar { display: none; }
+
+@media (max-width: 767px) {
+  /* iOS hace zoom al enfocar campos con letra menor a 16 px. */
+  section input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), section select, section textarea { font-size: 16px !important; }
+  /* Pasos de "Cómo funciona": fila compacta (icono a la izquierda). */
+  .cf-step { display: grid !important; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; row-gap: 4px; padding: 16px !important; border-radius: 20px !important; align-items: start; }
+  .cf-step > :first-child { grid-row: 1 / span 3; }
+  .cf-step > :last-child { margin-top: 6px !important; justify-self: start; }
+  /* Que la barra fija de abajo no tape el final del footer. */
+  footer { padding-bottom: calc(40px + 96px + env(safe-area-inset-bottom)) !important; }
+}

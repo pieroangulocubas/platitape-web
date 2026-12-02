@@ -85,7 +85,7 @@ export async function processRegistro(
   }
 
   // 2) Espejo: Google Sheets (se ejecuta SIEMPRE para que cada envío o prueba quede asentado)
-  if (sheetsEnabled) {
+  if (sheetsEnabled && !duplicate) {
     const mirrored = await mirrorRegistro(sheetRow);
     if (mirrored) persisted = true;
     if (leadId) {
@@ -94,7 +94,7 @@ export async function processRegistro(
   }
 
   // 3) Emails: se esperan con Promise.allSettled para garantizar su entrega en entornos serverless (Vercel)
-  if (resendEnabled) {
+  if (resendEnabled && !duplicate) {
     try {
       await Promise.allSettled([
         sendLeadConfirmation(

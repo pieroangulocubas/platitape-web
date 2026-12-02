@@ -9,12 +9,12 @@ import { preload } from "react-dom";
 import DS from "./ds";
 import "./landing.css";
 import { sx } from "./sx";
-import { WA_CONTACT_URL } from "@/lib/config";
+import { WA_CONTACT_URL, WA_CHANNEL_URL } from "@/lib/config";
 import TurnstileWidget from "@/components/TurnstileWidget";
 
 const STOPS=[10000,50000,100000,500000,1000000];
 const TIERS=[[10000,0.14,"Plan Inicial"],[50000,0.16,"Plan Avanza"],[100000,0.18,"Plan Crece"],[500000,0.20,"Plan Patrimonio"]];
-const FAQ=[["¿Qué es un contrato de mutuo?","Es un contrato por el que prestas un monto a la empresa y ella se obliga a devolvértelo con los intereses pactados. En Platita.pe se firma ante notario y define tu tasa, plazo y cronograma de abonos."],["¿Qué respalda mi inversión?","Tu capital se destina a proyectos inmobiliarios del grupo Bercorp, respaldados por lotes e inmuebles reales. Cada operación queda formalizada en tu contrato notarial."],["¿Cuándo y cómo recibo mis abonos?","Cada mes, por transferencia a la cuenta bancaria que registres. El primer abono llega al mes siguiente de firmar tu contrato."],["¿Puedo retirar mi dinero antes de los 12 meses?","Las condiciones de salida anticipada se detallan en tu contrato. Escríbenos y te explicamos tu caso antes de invertir."],["¿Qué pasa si un proyecto se retrasa?","Los proyectos se evalúan antes de financiarse y tu contrato fija la tasa y el cronograma de abonos. Te informaremos del avance de cada proyecto en todo momento."],["¿Tengo que pagar impuestos por mis ganancias?","Los intereses que recibes pueden estar afectos al impuesto a la renta. Te recomendamos consultarlo con tu contador según tu situación."],["¿Cuándo sale la app?","La app móvil llega en 2027. Mientras tanto, te registras, firmas y recibes tus abonos por web y WhatsApp, con acompañamiento de un asesor."],["¿Es seguro unirme a la lista de espera?","Sí. No tiene costo ni compromiso, y tus datos se tratan bajo la Ley N.° 29733 de Protección de Datos Personales."]];
+const FAQ=[["¿Qué es un contrato de mutuo?", "Es un acuerdo legal entre la empresa y el inversionista que establece el monto entregado, la rentabilidad acordada y el plazo de devolución, formalizado ante una notaría."], ["¿Cuándo y cómo recibo mi rentabilidad?", "De dos maneras:\n• Mensualmente: desde el primer mes, mediante transferencia bancaria a la cuenta que registraste.\n• Al vencimiento: al cumplirse tu contrato, según las condiciones pactadas."], ["¿Qué pasa si un proyecto se retrasa?", "En Platita.pe, tu rentabilidad continúa generándose mes a mes, incluso si el proyecto presenta retrasos, hasta la devolución de tu capital, conforme a las condiciones establecidas en tu contrato."], ["¿Cuándo sale la app?", "Nuestro lanzamiento está previsto para el 2027. Mientras tanto, podrás registrarte, firmar tu contrato y recibir tus rentabilidades mediante transferencias bancarias, con el acompañamiento directo de un asesor financiero."], ["¿Qué respalda mi inversión?", "Tu inversión está respaldada por proyectos inmobiliarios ejecutados por Bercorp Real Estate, bajo las condiciones y garantías establecidas en tu contrato, y gestionados y supervisados por la Holding Bercorp Group."], ["¿Puedo retirar mi dinero antes de los 12 meses?", "No. Cada inversión se destina a un proyecto específico que requiere un plazo de ejecución de 12 meses. Al finalizar este periodo, se realiza la devolución del capital invertido más la rentabilidad acordada en el contrato."], ["¿Tengo que pagar impuestos por mis ganancias?", "Sí. Las rentabilidades obtenidas pueden estar sujetas al Impuesto a la Renta, según la normativa tributaria vigente y la condición tributaria de cada inversionista. Platita.pe te brindará la información correspondiente sobre las retenciones u obligaciones aplicables a tu inversión."], ["¿Es seguro unirme a la lista de inversionistas?", "Sí. Tu registro se realiza mediante nuestros canales oficiales y tus datos son tratados de forma confidencial, conforme a nuestra política de privacidad. Unirte a la lista no te obliga a realizar ninguna inversión."]];
 const TCOL=["#007a96","#3f6fd8","#7a45d6","#a234cc"],TTAG=["Tu primera inversión inmobiliaria","Haz que tus ahorros avancen","Más capital, más rendimiento","Construye patrimonio a largo plazo"];
 const fmt=n=>Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const posToAmt=p=>{const s=Math.min(3,Math.floor(p*4));const lt=p*4-s;return Math.round((STOPS[s]+lt*(STOPS[s+1]-STOPS[s]))/1000)*1000;};
@@ -119,8 +119,8 @@ export default class Landing extends React.Component<any, any> {
     const f=this.state.f,cc=this.state.cc||"51";
     this.setState({loading:true,regErr:""});
     try{
-      await this.post("/api/registro",{nombre:f.nombre,correo:f.correo,telefono:this.phone(f.telefono),montoInteres:f.monto,mayorDeEdad:f.mayor,viveExtranjero:cc!=="51",ubicacionExtranjero:"",turnstileToken:this.state.regToken||undefined});
-      this.setState({loading:false,sent:true});
+      const r=await this.post("/api/registro",{nombre:f.nombre,correo:f.correo,telefono:this.phone(f.telefono),montoInteres:f.monto,mayorDeEdad:f.mayor,viveExtranjero:cc!=="51",ubicacionExtranjero:"",turnstileToken:this.state.regToken||undefined});
+      this.setState({loading:false,sent:true,regDup:Boolean(r&&r.duplicate)});
     }catch(err){
       this.setState({loading:false,regErr:err.message,regToken:null});
       this.tsReg.current&&this.tsReg.current.reset();
@@ -209,13 +209,13 @@ export default class Landing extends React.Component<any, any> {
         const cardV=i=>{const q=cl((p-(0.52+i*0.1))/0.1),eq=1-Math.pow(1-q,3);return {op:q.toFixed(3),tf:"translateY("+((1-eq)*60).toFixed(1)+"px)"};};
         return {bcColTy:((1-e)*170).toFixed(1)+"px",bcFs:(big*(1-0.42*e)).toFixed(1)+"px",bcSubOp:sub.toFixed(3),bcSubTy:((1-sub)*16).toFixed(1)+"px",bc0:cardV(0),bc1:cardV(1),bc2:cardV(2)};})(),
       goAsesores:()=>this.go("asesores"),jardOpen:!!s.jardOpen,openJard:()=>this.setState({jardOpen:true}),closeJard:()=>this.setState({jardOpen:false}),stopProp:e=>e.stopPropagation(),goAsesorForm:()=>this.go("asesor-form"),
-      heroPadTop:s.narrow?"84px":"92px",heroGap:s.narrow?"24px":"clamp(24px,4vw,64px)",heroVisH:s.mobile?"min(78vw,460px)":(s.narrow&&!s.mobile)?"min(56vw,540px)":"min(calc(100vh - 120px),700px)",heroDisc:s.narrow?"420px":"620px",cardAx:s.narrow?"0":"-6%",cardBx:s.narrow?"0":"-4%",bigFs:s.narrow?"min(44vw,220px)":"clamp(200px,22vw,330px)",bigBottom:s.narrow?"0%":"2%",h1Fs:s.narrow?"clamp(2.5rem,10.5vw,3.6rem)":"clamp(3rem,5.6vw,5.4rem)",cGap:s.narrow?"8px":"12px",cPad:s.narrow?"8px 12px 8px 8px":"12px 16px 12px 12px",cIco:s.narrow?"32px":"42px",cFs:s.narrow?"14px":"17px",
+      heroPadTop:s.narrow?"84px":"92px",heroGap:s.narrow?"24px":"clamp(24px,4vw,64px)",heroVisH:s.mobile?"min(78vw,460px)":(s.narrow&&!s.mobile)?"min(56vw,540px)":"min(calc(100vh - 120px),700px)",heroDisc:s.narrow?"420px":"620px",mpW:s.mobile?"175%":"min(150%,940px)",mpMx:s.mobile?"50%":"42%",mpTx:s.mobile?"-50%":"-42%",mpBottom:s.mobile?"2%":"6%",mpOp:"0.6",cardsDisp:s.mobile?"none":"flex",cardsRight:s.mobile?"-2%":(s.narrow?"0":((s.vw||1440)>=1400?"-16%":((s.vw||1440)>=1200?"-8%":"-2%"))),cardsTop:s.mobile?"50%":(s.narrow?"30%":"26%"),bigFs:s.narrow?"min(44vw,220px)":"clamp(200px,22vw,330px)",bigBottom:s.narrow?"0%":"2%",h1Fs:s.narrow?"clamp(2.5rem,10.5vw,3.6rem)":"clamp(3rem,5.6vw,5.4rem)",cGap:s.narrow?"8px":"12px",cPad:s.narrow?"8px 12px 8px 8px":"12px 16px 12px 12px",cIco:s.narrow?"32px":"42px",cFs:s.narrow?"14px":"17px",
       navFull:!s.narrow,navCompact:!!s.narrow,navCta:!s.mobile,navMenu:!!(s.narrow&&s.navOpen),navPad:s.scrollY>30?(s.narrow?"8px 8px 0":"12px 16px 0"):(s.narrow?"6px 0 0":"12px 0 0"),navRadius:s.scrollY>30?"22px":"0",navBg:(s.scrollY>30||s.navOpen)?"rgba(255,255,255,.94)":"rgba(255,255,255,0)",navShadow:s.scrollY>30?"0 1px 0 rgba(28,15,76,.06),0 12px 32px rgba(28,15,76,.10)":"none",
       bar1:s.navOpen?"translateY(7px) rotate(45deg)":"none",bar2:s.navOpen?0:1,bar3:s.navOpen?"translateY(-7px) rotate(-45deg)":"none",
       toggleNav:()=>this.setState(x=>({navOpen:!x.navOpen})),goTop:e=>{e.preventDefault();this.setState({navOpen:false});window.scrollTo({top:0,behavior:"smooth"});},
       goAsesoresM:()=>{this.setState({navOpen:false});this.go("asesores");},
       navItems:[["Cómo funciona","como-funciona"],["Planes","planes"],["Simulador","simulador"],["Kids","kids"],["Respaldo","respaldo"]].map(([l,id])=>({l,href:"#"+id,color:s.active===id?"#1c0f4c":"rgba(15,10,46,.66)",bg:s.active===id?"#f5f3fc":"transparent",colorM:s.active===id?"#a234cc":"#1c0f4c",click:e=>{e.preventDefault();this.setState({navOpen:false});this.go(id);}})),heroCols:s.narrow?"minmax(0,1fr)":"minmax(0,1.05fr) minmax(0,1fr)",heroTextOrder:s.narrow?2:1,heroVAlign:s.narrow?"center":"flex-end",heroVMinH:s.narrow?"0":"560px",heroVH2:s.mobile?"min(62vh,520px)":(s.narrow&&!s.mobile)?"min(58vh,560px)":"min(calc(100vh - 140px),700px)",heroVAR:"9 / 14",
-      planTag:TTAG[tierIdx],annualFmt:fmt(s.amount*t[1]),plGrid:s.narrow?"minmax(0,1fr)":"minmax(0,1.25fr) minmax(0,1fr)",plStairH:s.mobile?"280px":"380px",plGap:s.mobile?"6px":"12px",plPad:s.mobile?"12px 8px":"18px 16px",plRateFs:s.mobile?"22px":"clamp(28px,3vw,40px)",plNameFs:s.mobile?"11px":"14px",
+      planTag:TTAG[tierIdx],annualFmt:fmt(s.amount*t[1]),plGrid:s.narrow?"minmax(0,1fr)":"minmax(0,1.25fr) minmax(0,1fr)",plStairH:s.mobile?"280px":"380px",plGap:s.mobile?"6px":"12px",plPad:s.mobile?"12px 8px":"18px 16px",plRateFs:s.mobile?"22px":"clamp(28px,3vw,40px)",plNameFs:s.mobile?"12px":"14px",
       plBg:"linear-gradient(150deg,#1c0f4c 0%,"+TCOL[tierIdx]+" 140%)",tierSegsW:[0,1,2,3].map(i=>i<=tierIdx?"#6cdcff":"rgba(255,255,255,.22)"),
       stairs:TIERS.map((x,i)=>{const on=i===tierIdx,past=i<tierIdx;return {name:x[2],short:x[2].replace("Plan ",""),rate:Math.round(x[1]*100),minC:"S/ "+(x[0]>=1000?fmt(x[0]/1000)+"K":fmt(x[0])),minL:(s.mobile?"S/":"Desde S/ ")+(x[0]>=1000?fmt(x[0]/1000)+"K":fmt(x[0])),on,pressed:on?"true":"false",h:(46+i*18)+"%",
         bg:on?"linear-gradient(180deg,"+TCOL[i]+",#1c0f4c)":past?"linear-gradient(180deg,"+TCOL[i]+"33,"+TCOL[i]+"14)":"#fff",sh:on?"0 20px 40px "+TCOL[i]+"55":"inset 0 0 0 1px #e0ddf2",tf:on?"translateY(-6px)":"none",
@@ -257,7 +257,8 @@ export default class Landing extends React.Component<any, any> {
           phSteps:[{t:"Firmado por ti",d:"Hoy 10:24",m:"✓",bg:"#10b981"},{t:"Validación notarial",d:"Hoy 16:05",m:"✓",bg:"#10b981"},{t:"Contrato digitalizado",d:"2 días hábiles",m:"3",bg:"#bc45e9"}],
           phBars2:["22%","30%","38%","46%","55%","66%","80%","100%"].map((h,i)=>({h,bg:i===7?"#6cdcff":"rgba(255,255,255,.28)"})),
           phMoves:[{t:"Abono mensual",d:"15 dic 2026 · Jardines de la Colina",v:"+S/ 666.67",s:"+",c:"#047857",bg:"rgba(16,185,129,.12)"},{t:"Contrato validado",d:"28 nov 2026 · Notaría",v:"✓",s:"✓",c:"#3f6fd8",bg:"rgba(63,111,216,.12)"},{t:"Inversión",d:"26 nov 2026 · Plan Avanza",v:"S/ 50,000",s:"↑",c:"#1c0f4c",bg:"#f1effa"}]};})(),
-      chLbl:s.mobile?"12 meses":"12 meses",chLblFs:s.mobile?"11.5px":"12px",chTop:s.mobile?"64%":(s.narrow?"52%":"44%"),chW:s.mobile?"min(164px,42vw)":"236px",bigTop:s.mobile?"30%":"34%",bigDisp:s.mobile?"none":"block",bigFs:s.mobile?"clamp(84px,26vw,120px)":"clamp(120px,12vw,190px)",chPad:s.mobile?"10px 12px":"13px 15px",chFs:s.mobile?"17px":"22px",chH:s.mobile?"26px":"36px",chVal:s.ld===3||!s.ld?"11,400":"10,000",
+      chLbl:s.mobile?"12 meses":"12 meses",chLblFs:s.mobile?"11.5px":"12px",chW:s.mobile?"min(150px,40vw)":((s.vw||1440)>=1400?"190px":"172px"),bigTop:s.mobile?"30%":"34%",bigDisp:s.mobile?"none":"block",bigFs:s.mobile?"clamp(84px,26vw,120px)":"clamp(120px,12vw,190px)",chPad:s.mobile?"9px 11px":"11px 13px",chFs:s.mobile?"16px":"19px",chH:s.mobile?"24px":"30px",
+      chBars:Array.from({length:12},(_,i)=>({h:(26+i*6.7).toFixed(1)+"%",bg:"linear-gradient(180deg,"+["#6cdcff","#5fb8f5","#5a93ee","#6a72e3","#7a45d6","#8e3ad9"][Math.min(5,Math.floor(i/2))]+",rgba(108,220,255,.55))",d:(0.3+i*0.05).toFixed(2)+"s"})),chVal:s.ld===3||!s.ld?"11,400":"10,000",
       px1:"translateX("+(-6-(s.px||0)*14)+"%)",px2:"translateX("+(-30+(s.px||0)*14)+"%)",px3:"translateX("+(-8-(s.px||0)*22)+"%)",
       ldWords:[["Tu ","platita"],["trabaja ","por ti"],["cada ","mes."]].map(([pre,hi],i)=>{const wi=s.ldWi||0;return {pre,hi,tf:i===wi?"translateY(0)":(i<wi?"translateY(-110%)":"translateY(110%)"),op:i===wi?1:0,blur:i===wi?"none":"blur(6px)"};}),ldWordsOp:(s.ldPh||1)===1?1:0,ldWordsTf:(s.ldPh||1)===1?"none":"scale(.92)",
       ldShow:(s.ld||0)<3,ldPe:s.ld===2?"none":"auto",ldHole:s.ld===2?"300vmax":"0px",ldRingOp:s.ld===2?0:1,ldGlowOp:s.ld===2?0:1,ldLogoTf:s.ld===2?"scale(1.5)":(s.ldPh===2?"scale(1)":"scale(.7)"),ldLogoOp:s.ld===2?0:(s.ldPh===2?1:0),hvOp:s.hv?1:0,onHv:()=>{if(!this.state.hv)this.setState({hv:true});},
@@ -306,7 +307,7 @@ export default class Landing extends React.Component<any, any> {
       supervision:SUPERVISION,goQueEs:e=>{e&&e.preventDefault&&e.preventDefault();this.go("que-es");},
       proofs:[{i:"shield",v:"RUC 20613498878",l:"HOLDING BERCORP GROUP S.A.C. · contribuyente activo",href:"https://e-consultaruc.sunat.gob.pe/",ext:true,cta:"SUNAT ↗"},{i:"fileSign",v:"Partida 11094181",l:"Registro de Personas Jurídicas · SUNARP",href:"https://www.sunarp.gob.pe/",ext:true,cta:"SUNARP ↗"},{i:"lock",v:"Contrato de mutuo notarial",l:"Cada inversión se firma ante notario"},{i:"building",v:"Libro de Reclamaciones",l:"Canal oficial para consultas y reclamos",href:"/libro-de-reclamaciones",ext:false,cta:"Abrir ↗"}].map((x,k)=>({...x,bt:k?"1px solid rgba(255,255,255,.12)":"0"})),
       regErr:s.regErr||"",afErr:s.afErr||"",onRegToken:t=>this.setState({regToken:t}),onAfToken:t=>this.setState({afToken:t}),
-      f:s.f,e,notSent:!s.sent,sent:s.sent,loading:s.loading,firstName:s.f.nombre.trim().split(" ")[0]||"inversionista",
+      f:s.f,e,notSent:!s.sent,sent:s.sent,regDup:Boolean(s.regDup),loading:s.loading,firstName:s.f.nombre.trim().split(" ")[0]||"inversionista",
       onNombre:ev=>this.setF("nombre",ev.target.value),onCorreo:ev=>this.setF("correo",ev.target.value),onTelefono:ev=>this.setF("telefono",ev.target.value),onMonto:ev=>this.setF("monto",ev.target.value),onMayor:ev=>this.setF("mayor",ev.target.checked),
       montoOptions:[["10-50k","S/ 10,000 – S/ 50,000"],["50-100k","S/ 50,000 – S/ 100,000"],["100-500k","S/ 100,000 – S/ 500,000"],["500k+","Más de S/ 500,000"],["explorando","Aún estoy explorando"]],
       submit:()=>{this.setState({tried:true});if(!ok)return;this.submitRegistro();},
@@ -402,23 +403,23 @@ export default class Landing extends React.Component<any, any> {
       </div>
       <div style={sx(`position:relative;min-width:0;height:${v.heroVisH};display:flex;align-items:flex-end;justify-content:center`)}>
         <div aria-hidden="true" style={sx(`position:absolute;left:50%;bottom:6%;width:min(92%,${v.heroDisc});aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(108,220,255,.22) 0%,rgba(188,69,233,.14) 45%,transparent 70%)`)}></div>
+        <img src="/design/machu-picchu.svg" alt="" aria-hidden="true" decoding="async" fetchPriority="low" style={sx(`position:absolute;left:50%;bottom:${v.mpBottom};z-index:1;width:${v.mpW};max-width:none;height:auto;transform:translateX(${v.mpTx});opacity:${v.mpOp};pointer-events:none;user-select:none;-webkit-mask-image:radial-gradient(ellipse 58% 80% at ${v.mpMx} 64%,transparent 18%,#000 34%,#000 72%,transparent 96%);mask-image:radial-gradient(ellipse 58% 80% at ${v.mpMx} 64%,transparent 18%,#000 34%,#000 72%,transparent 96%)`)} />
         
-        <video id="heroVid" data-src="/design/llama-hero-v5.mp4" poster="/design/llama-hero-poster.webp" width="540" height="960"muted={true} loop={true} preload="none" playsInline={true} aria-hidden="true" style={sx("position:relative;z-index:2;height:100%;width:auto;max-width:100%;aspect-ratio:9 / 15;object-fit:cover;object-position:center 45%;mix-blend-mode:multiply;filter:brightness(1.05) contrast(1.05);-webkit-mask-image:radial-gradient(ellipse 60% 60% at 50% 50%,#000 80%,transparent 100%);mask-image:radial-gradient(ellipse 60% 60% at 50% 50%,#000 80%,transparent 100%)")}></video>
-        <div style={sx(`position:absolute;left:${v.cardAx};top:${v.chTop};z-index:3;width:${v.chW};padding:${v.chPad};border-radius:20px;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border:1px solid rgba(28,15,76,.06);box-shadow:0 1px 3px rgba(28,15,76,.05),0 24px 50px rgba(28,15,76,.16)`)}>
+        <video id="heroVid" data-src="/design/llama-hero-v5.mp4" poster="/design/llama-hero-poster.webp" width="540" height="960" muted={true} loop={true} preload="none" playsInline={true} aria-hidden="true" style={sx("position:relative;z-index:2;height:100%;width:auto;max-width:100%;aspect-ratio:9 / 15;object-fit:cover;object-position:center 45%;mix-blend-mode:multiply;filter:brightness(1.05) contrast(1.05);-webkit-mask-image:radial-gradient(ellipse 60% 60% at 50% 50%,#000 80%,transparent 100%);mask-image:radial-gradient(ellipse 60% 60% at 50% 50%,#000 80%,transparent 100%)")}></video>
+        <div style={sx(`position:absolute;right:${v.cardsRight};top:${v.cardsTop};z-index:3;display:${v.cardsDisp};flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none`)}>
+          <div style={sx(`position:relative;width:${v.chW};padding:${v.chPad};border-radius:18px;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border:1px solid rgba(28,15,76,.06);box-shadow:0 1px 3px rgba(28,15,76,.05),0 24px 50px rgba(28,15,76,.16)`)}>
             <div style={sx("display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;min-width:0")}><span style={sx(`min-width:0;font-size:${v.chLblFs};font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:rgba(15,10,46,.64);white-space:nowrap;overflow:hidden;text-overflow:ellipsis`)}>{v.chLbl}</span><span style={sx(`flex-shrink:0;padding:3px 8px;border-radius:9999px;font-size:${v.chLblFs};font-weight:900;color:#047857;background:rgba(16,185,129,.12);white-space:nowrap`)}>14% anual</span></div>
             <div style={sx(`margin-top:4px;font-family:var(--font-display);font-size:${v.chFs};font-weight:800;line-height:1.05;letter-spacing:-0.03em;color:#1c0f4c;font-variant-numeric:tabular-nums`)}>S/ {v.chVal}</div>
-            <svg viewBox="0 0 200 60" preserveAspectRatio="none" style={sx(`display:block;margin-top:8px;width:100%;height:${v.chH};overflow:visible`)}>
-              <defs><linearGradient id="hcA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bc45e9" stopOpacity=".28"></stop><stop offset="1" stopColor="#6cdcff" stopOpacity="0"></stop></linearGradient><linearGradient id="hcL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#6cdcff"></stop><stop offset="1" stopColor="#bc45e9"></stop></linearGradient></defs>
-              <path d="M0 52 L18 49 L36 47 L54 43 L72 41 L90 36 L108 33 L126 28 L144 24 L162 18 L180 13 L200 6 L200 60 L0 60 Z" fill="url(#hcA)" style={sx("animation:hc-fade 1.6s ease .4s both")}></path>
-              <path d="M0 52 L18 49 L36 47 L54 43 L72 41 L90 36 L108 33 L126 28 L144 24 L162 18 L180 13 L200 6" fill="none" stroke="url(#hcL)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" pathLength="1" style={sx("stroke-dasharray:1;stroke-dashoffset:1;animation:hc-draw 1.8s cubic-bezier(.22,1,.36,1) .3s forwards")}></path>
-              <circle cx="200" cy="6" r="5" fill="#bc45e9" stroke="#fff" strokeWidth="2" style={sx("animation:hc-fade .4s ease 1.9s both")}></circle>
-            </svg>
-            <div style={sx("margin-top:6px;display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:800;color:rgba(15,10,46,.62)")}><span>S/ 10,000</span><span style={sx("color:#047857")}>+S/ 1,400 ganados</span></div>
+            <div aria-hidden="true" style={sx(`margin-top:8px;height:${v.chH};display:flex;align-items:flex-end;gap:3px`)}>
+              {(v.chBars || []).map((bar, __ib) => (<React.Fragment key={__ib}><span style={sx(`flex:1;height:${bar.h};border-radius:3px 3px 1px 1px;background:${bar.bg};transform-origin:bottom;animation:hc-bar .6s cubic-bezier(.22,1,.36,1) ${bar.d} both`)}></span></React.Fragment>))}
+            </div>
+            <div style={sx("margin-top:6px;display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:800;color:rgba(15,10,46,.64);white-space:nowrap")}><span>S/ 10,000</span><span style={sx("color:#047857")}>+S/ 1,400</span></div>
           </div>
-        <div style={sx(`position:absolute;right:${v.cardBx};top:74%;z-index:3;display:${v.heroCardBD};align-items:center;gap:${v.cGap};padding:${v.cPad};border-radius:16px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border:1px solid rgba(28,15,76,.06);box-shadow:0 1px 3px rgba(28,15,76,.05),0 18px 40px rgba(28,15,76,.14)`)}>
+          <div style={sx(`position:relative;display:${v.heroCardBD};align-items:center;gap:${v.cGap};padding:${v.cPad};border-radius:16px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border:1px solid rgba(28,15,76,.06);box-shadow:0 1px 3px rgba(28,15,76,.05),0 18px 40px rgba(28,15,76,.14)`)}>
             <span style={sx(`width:${v.cIco};height:${v.cIco};border-radius:11px;background:linear-gradient(135deg,#7a45d6,#a234cc);display:flex;align-items:center;justify-content:center;flex-shrink:0`)}><DS.Icon name="calendarCheck" size={20} color="#fff" accent="#e0a6f7" /></span>
             <span style={sx("display:flex;flex-direction:column;line-height:1.15")}><span style={sx(`font-family:var(--font-display);font-size:${v.cFs};font-weight:800;color:#1c0f4c;white-space:nowrap`)}>+S/ 116.67</span>{v.navFull ? (<><span style={sx("font-size:12px;font-weight:700;color:rgba(15,10,46,.6);white-space:nowrap")}>Tu abono cada mes</span></>) : null}</span>
           </div>
+        </div>
         
       </div>
     </div>
@@ -427,12 +428,6 @@ export default class Landing extends React.Component<any, any> {
 
   
 
-    <div style={sx("border-top:1px solid rgba(28,15,76,.08);border-bottom:1px solid rgba(28,15,76,.08);background:#fff;padding:14px 20px")}>
-      <div style={sx("max-width:1152px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 32px")}>
-        <span style={sx("font-size:13px;font-weight:800;color:#1c0f4c")}>Respaldo legal</span>
-        {(v.tickerItems || []).map((it, __it) => (<React.Fragment key={__it}><span style={sx("display:inline-flex;align-items:center;gap:10px")}><img src={it.src} alt={it.alt} decoding="async" style={sx("height:26px;width:auto")} /><span style={sx("font-size:13px;font-weight:700;color:rgba(15,10,46,.7)")}>{it.label}</span></span></React.Fragment>))}
-      </div>
-    </div>
 
   
   <section id="como-funciona" style={sx("position:relative;overflow:hidden;padding:clamp(40px,5vw,72px) clamp(12px,2vw,24px) clamp(64px,8vw,104px);background:var(--grad-dark-section);color:#fff")}>
@@ -462,7 +457,7 @@ export default class Landing extends React.Component<any, any> {
         </div>
         <div style={sx(`position:relative;margin-top:clamp(28px,4vw,44px);display:grid;grid-template-columns:${v.cfCols};gap:clamp(12px,1.6vw,18px)`)}>
           {(v.cfSteps || []).map((s, __i4) => (<React.Fragment key={__i4}>
-            <div style={sx("position:relative;min-width:0;border-radius:24px;padding:22px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);display:flex;flex-direction:column;gap:12px;overflow:hidden")}>
+            <div className="cf-step" style={sx("position:relative;min-width:0;border-radius:24px;padding:22px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);display:flex;flex-direction:column;gap:12px;overflow:hidden")}>
               <span style={sx(`position:relative;width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:${s.bg}`)}><DS.Icon name={s.icon} size={24} color="#fff" accent={s.acc} /></span>
               <span style={sx("position:relative;font-family:var(--font-display);font-size:18px;font-weight:800;line-height:1.2")}>{s.t}</span>
               <span style={sx("position:relative;font-size:14px;line-height:1.55;color:rgba(255,255,255,.66)")}>{s.d}</span>
@@ -576,7 +571,7 @@ export default class Landing extends React.Component<any, any> {
             <ul style={sx("margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px")}>
               <li style={sx("display:flex;gap:10px;font-size:14.5px;line-height:1.5;color:rgba(15,10,46,.78)")}><DS.Icon name="x" size={18} variant="line" strokeWidth={2.6} color="#c2410c" /><span>No es un depósito bancario y <strong style={sx("color:#1c0f4c")}>no lo cubre el Fondo de Seguro de Depósitos</strong>.</span></li>
               <li style={sx("display:flex;gap:10px;font-size:14.5px;line-height:1.5;color:rgba(15,10,46,.78)")}><DS.Icon name="x" size={18} variant="line" strokeWidth={2.6} color="#c2410c" /><span>No es una ganancia garantizada: los montos del simulador son referenciales.</span></li>
-              <li style={sx("display:flex;gap:10px;font-size:14.5px;line-height:1.5;color:rgba(15,10,46,.78)")}><DS.Icon name="x" size={18} variant="line" strokeWidth={2.6} color="#c2410c" /><span>No es dinero disponible en cualquier momento: la salida antes de los 12 meses depende de las condiciones de tu contrato.</span></li>
+              <li style={sx("display:flex;gap:10px;font-size:14.5px;line-height:1.5;color:rgba(15,10,46,.78)")}><DS.Icon name="x" size={18} variant="line" strokeWidth={2.6} color="#c2410c" /><span>No es dinero disponible en cualquier momento: tu capital se devuelve al terminar el contrato de 12 meses.</span></li>
             </ul>
           </div>
         </div>
@@ -699,6 +694,18 @@ export default class Landing extends React.Component<any, any> {
   </section>
   </>) : null}
 
+  {/* Respaldo legal: marquesina con dos grupos (el segundo solo es la copia del bucle). */}
+  <div className="trust-band" role="region" aria-label="Respaldo legal">
+    <span className="trust-label">Respaldo legal</span>
+    <div className="trust-marquee">
+      <div className="trust-track">
+        {[0, 1].map((g) => (<div key={g} className="trust-group" aria-hidden={g === 1 ? true : undefined}>
+          {(v.tickerItems || []).map((it, __it) => (<span key={__it} className="trust-item"><img src={it.src} alt={g === 1 ? "" : it.alt} loading="lazy" decoding="async" width="72" height="28" /><span>{it.label}</span></span>))}
+        </div>))}
+      </div>
+    </div>
+  </div>
+
   <section id="proyectos" style={sx("position:relative;overflow:hidden;padding:clamp(56px,8vw,104px) 20px;background:#fff;border-top:1px solid rgba(28,15,76,.06)")}>
     <div data-reveal="1" style={sx("position:relative;max-width:1152px;margin:0 auto")}>
       <div style={sx("display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:clamp(32px,5vw,56px)")}>
@@ -709,9 +716,9 @@ export default class Landing extends React.Component<any, any> {
         <DS.CalloutChip icon="shield">Cada proyecto, respaldado en <span style={sx("color:#a234cc")}>activos reales</span>.</DS.CalloutChip>
       </div>
       <div style={sx(`display:grid;grid-template-columns:${v.pjCols};gap:clamp(16px,2.4vw,28px);align-items:stretch`)}>
-        <div style={sx(`display:flex;flex-direction:${v.pjDir};gap:10px;min-width:0;overflow-x:auto;margin:${v.pjTabsMargin};padding:${v.pjTabsPad}`)}>
+        <div style={sx(`display:flex;flex-direction:${v.pjDir};gap:10px;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;scrollbar-width:none;margin:${v.pjTabsMargin};padding:${v.pjTabsPad}`)}>
           {(v.sectors || []).map((p, __i17) => (<React.Fragment key={__i17}>
-            <button onClick={p.pick} onMouseEnter={p.hover} style={sx(`flex:${p.flex};position:relative;overflow:hidden;text-align:left;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:20px;border:1px solid ${p.bd};background:${p.bg};box-shadow:${p.sh};transition:background .3s,box-shadow .3s,border-color .3s`)}>
+            <button onClick={p.pick} onMouseEnter={p.hover} style={sx(`flex:${p.flex};scroll-snap-align:start;position:relative;overflow:hidden;text-align:left;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:20px;border:1px solid ${p.bd};background:${p.bg};box-shadow:${p.sh};transition:background .3s,box-shadow .3s,border-color .3s`)}>
               <span style={sx(`position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:${p.bar}`)}></span>
               <span style={sx(`width:44px;height:44px;flex-shrink:0;border-radius:14px;display:flex;align-items:center;justify-content:center;background:${p.tint}`)}><DS.Icon name={p.icon} size={22} color="#1c0f4c" accent={p.accent} /></span>
               <span style={sx("min-width:0;flex:1;display:flex;flex-direction:column;gap:2px")}>
@@ -956,10 +963,10 @@ export default class Landing extends React.Component<any, any> {
         {v.sent ? (<>
           <div style={sx("display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px")}>
             <img loading="lazy" decoding="async" src="/design/llama-celebra.webp" alt="Llama Platita celebrando" style={sx("width:170px;filter:drop-shadow(0 18px 24px rgba(28,15,76,.2))")} />
-            <span style={sx("display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:9999px;font-size:12px;font-weight:800;color:#047857;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.25)")}>Registro recibido</span>
+            <span style={sx("display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:9999px;font-size:12px;font-weight:800;color:#047857;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.25)")}>{v.regDup ? "Ya estabas registrado" : "Registro recibido"}</span>
             <h3 style={sx("font-family:var(--font-display);margin:0;font-size:clamp(1.6rem,3vw,2rem);font-weight:900;line-height:1.15")}>¡Listo, {v.firstName}! <span style={sx("color:#a234cc")}>Ya estás en la lista.</span></h3>
-            <p style={sx("margin:0;font-size:15px;line-height:1.6;color:rgba(15,10,46,.66);max-width:400px")}>Te escribiremos a tu correo y WhatsApp antes del lanzamiento, con acceso prioritario.</p>
-            <DS.Button variant="whatsapp">Unirme al canal de WhatsApp</DS.Button>
+            <p style={sx("margin:0;font-size:15px;line-height:1.6;color:rgba(15,10,46,.66);max-width:400px")}>{v.regDup ? "Este correo ya estaba en la lista: no necesitas registrarte otra vez. Te escribiremos antes del lanzamiento." : "Revisa tu correo y confirma tu dirección para asegurar tu lugar. Te escribiremos antes del lanzamiento, con acceso prioritario."}</p>
+            <DS.Button variant="whatsapp" href={WA_CHANNEL_URL}>Unirme al canal de WhatsApp</DS.Button>
           </div>
         </>) : null}
       </div>
@@ -973,7 +980,7 @@ export default class Landing extends React.Component<any, any> {
         {(v.faqs || []).map((q, __i43) => (<React.Fragment key={__i43}>
           <div style={sx(`border-radius:18px;background:#fff;border:1px solid ${q.bd};transition:border-color .3s`)}>
             <button onClick={q.toggle} aria-expanded={q.exp} style={sx("width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border:0;background:none;cursor:pointer;text-align:left;font-family:inherit;font-size:15px;font-weight:800;color:#1c0f4c")}>{q.q}<span style={sx(`width:28px;height:28px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:${q.ic};background:${q.ib};transform:${q.rot};transition:transform .3s,background .3s`)}>+</span></button>
-            <div style={sx(`display:grid;grid-template-rows:${q.rows};transition:grid-template-rows .35s cubic-bezier(.22,1,.36,1)`)}><div style={sx("overflow:hidden")}><p style={sx("margin:0;padding:0 18px 16px;font-size:14px;line-height:1.65;color:rgba(15,10,46,.7);text-wrap:pretty")}>{q.a}</p></div></div>
+            <div style={sx(`display:grid;grid-template-rows:${q.rows};transition:grid-template-rows .35s cubic-bezier(.22,1,.36,1)`)}><div style={sx("overflow:hidden")}><p style={sx("margin:0;padding:0 18px 16px;font-size:14px;line-height:1.65;color:rgba(15,10,46,.7);text-wrap:pretty;white-space:pre-line")}>{q.a}</p></div></div>
           </div>
         </React.Fragment>))}
       </div>
@@ -1248,7 +1255,7 @@ export default class Landing extends React.Component<any, any> {
         <p style={sx("margin:16px 0 0;max-width:460px;font-size:1.05rem;line-height:1.6;color:rgba(255,255,255,.78)")}>Únete a la lista de espera sin compromiso ni costo. Te avisaremos antes de abrir las primeras inversiones.</p>
         <div style={sx("margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px")}>
           <button onClick={v.goRegistro} style={sx("height:56px;padding:0 26px;border:0;border-radius:14px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:900;color:#1c0f4c;background:#fff;box-shadow:0 14px 34px rgba(0,0,0,.25)")} className="dch10">Únete a la lista de espera →</button>
-          <button onClick={v.goAsesores} style={sx("border:0;background:none;cursor:pointer;font-family:inherit;font-size:15px;font-weight:800;color:#fff;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.45)")}>Quiero ser asesor</button>
+          <button onClick={v.goAsesores} style={sx("min-height:44px;padding:0 4px;border:0;background:none;cursor:pointer;font-family:inherit;font-size:15px;font-weight:800;color:#fff;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.45)")}>Quiero ser asesor</button>
         </div>
         <div style={sx("margin-top:22px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:rgba(255,255,255,.75)")}><DS.Icon name="fileSign" size={16} color="#fff" accent="#bc45e9" /><span>Contrato notarial</span><DS.Icon name="shield" size={16} color="#fff" accent="#6cdcff" /><span>Respaldo en activos inmobiliarios</span></div>
       </div>

@@ -16,6 +16,14 @@ function client(): Resend {
   return _resend;
 }
 
+type SendArgs = Parameters<Resend["emails"]["send"]>[0];
+
+/** Resend devuelve `{ error }` en vez de lanzar: lo convertimos en excepción para que se registre. */
+async function sendOrThrow(args: SendArgs): Promise<void> {
+  const { error } = await client().emails.send(args);
+  if (error) throw new Error(`Resend: ${error.name ?? "error"} — ${error.message}`);
+}
+
 function esc(s: string): string {
   return s.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!);
 }
@@ -35,7 +43,7 @@ export async function sendLeadConfirmation(
     ? `${SITE_URL}/api/verify-email?token=${encodeURIComponent(emailVerifyToken)}`
     : null;
   try {
-    await client().emails.send({
+    await sendOrThrow({
       from: EMAIL_FROM,
       to: [to],
       subject: "¡Estás en la lista de espera de Platita.pe!",
@@ -117,7 +125,7 @@ export async function sendReclamoAck(
   if (!resendEnabled) return;
   const first = esc(d.consumidorNombre.split(" ")[0] || d.consumidorNombre);
   try {
-    await client().emails.send({
+    await sendOrThrow({
       from: EMAIL_FROM,
       to: [to],
       subject: `Recibimos tu ${d.tipoSolicitud} — Hoja ${correlativo}`,
@@ -157,7 +165,7 @@ export async function sendReclamoNotification(
 ): Promise<void> {
   if (!resendEnabled || !RECLAMOS_NOTIFICATION_EMAIL) return;
   try {
-    await client().emails.send({
+    await sendOrThrow({
       from: EMAIL_FROM,
       to: [RECLAMOS_NOTIFICATION_EMAIL],
       subject: `[Libro de Reclamaciones] ${correlativo} — ${d.consumidorNombre}`,
@@ -185,10 +193,10 @@ export async function sendTeamNotification(fields: Record<string, string>): Prom
     )
     .join("");
   try {
-    await client().emails.send({
+    await sendOrThrow({
       from: EMAIL_FROM,
       to: [LEAD_NOTIFICATION_EMAIL],
-      subject: `Nuevo lead: ${fields.nombre || fields.correo || "sin nombre"}`,
+      subject: `${fields.tipo ? "Nuevo asesor" : "Nuevo lead"}: ${fields.nombre || fields.correo || "sin nombre"}`,
       html: `<div style="font-family:system-ui,sans-serif">
         <h2 style="font-size:16px;margin:0 0 8px">Nuevo lead en Platita.pe</h2>
         <table style="border-collapse:collapse">${rows}</table>
