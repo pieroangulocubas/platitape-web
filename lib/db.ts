@@ -25,7 +25,7 @@ export function pgErrorCode(err: unknown): string | undefined {
 }
 
 export interface LeadRow {
-  tipo: "registro";
+  tipo: "registro" | "captador";
   nombre: string;
   correo: string;
   telefono: string | null;
