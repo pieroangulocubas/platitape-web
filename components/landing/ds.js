@@ -1947,6 +1947,8 @@ function Footer({
       filter: "brightness(0) saturate(100%) invert(7%) sepia(72%) saturate(1700%) hue-rotate(245deg)",
       opacity: 0.05,
       transform: "translateX(20%)",
+      WebkitMaskImage: "linear-gradient(180deg,transparent 0%,#000 30%,#000 100%)",
+      maskImage: "linear-gradient(180deg,transparent 0%,#000 30%,#000 100%)",
       pointerEvents: "none"
     }
   }) : null, /*#__PURE__*/React.createElement("div", {
