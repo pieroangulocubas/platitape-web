@@ -1571,9 +1571,12 @@ function OptionButton({
     style: {
       display: "flex",
       alignItems: "center",
-      justifyContent: "space-between",
+      justifyContent: "center",
+      position: "relative",
+      textAlign: "center",
+      whiteSpace: "nowrap",
       width: "100%",
-      padding: "12px 16px",
+      padding: "12px 10px",
       borderRadius: 16,
       fontSize: 14,
       fontWeight: 700,
@@ -1584,10 +1587,17 @@ function OptionButton({
       border: selected ? "1.5px solid #bc45e9" : "1px solid #d2dcea",
       color: selected ? "#a234cc" : "rgba(15,10,46,0.66)"
     }
-  }, children, selected ? /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement("span", {
+    style: { minWidth: 0 }
+  }, children), selected ? /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
     style: {
-      width: 20,
-      height: 20,
+      position: "absolute",
+      top: -8,
+      right: -8,
+      width: 22,
+      height: 22,
+      boxShadow: "0 0 0 3px #fff",
       borderRadius: "50%",
       background: "#bc45e9",
       display: "flex",
@@ -1905,7 +1915,7 @@ Object.assign(__ds_scope, { SelectField });
 
 // components/navigation/Footer.jsx
 try { (() => {
-const LINKS = [["Cómo funciona", "#como-funciona"], ["Planes", "#planes"], ["Simulador", "#simulador"], ["Proyectos", "#proyectos"], ["App", "#app"], ["Kids", "#kids"], ["Comparativo", "#comparativo"]];
+const LINKS = [["Cómo invertir", "#como-funciona"], ["Planes", "#planes"], ["Simulador", "#simulador"], ["Proyectos", "#proyectos"], ["Nosotros", "#nosotros"], ["Comparativo", "#comparativo"], ["Preguntas", "#que-es"], ["App 2027", "#app"], ["Platita Kids", "#kids"]];
 const muted = "rgba(15,10,46,0.66)";
 function Footer({
   logoSrc = "/design/isotipo.webp",
@@ -1947,6 +1957,7 @@ function Footer({
       margin: "0 auto"
     }
   }, /*#__PURE__*/React.createElement("div", {
+    className: "ft-top",
     style: {
       display: "flex",
       flexWrap: "wrap",
@@ -1963,6 +1974,7 @@ function Footer({
       objectFit: "contain"
     }
   }), /*#__PURE__*/React.createElement("div", {
+    className: "ft-links",
     style: {
       display: "flex",
       flexWrap: "wrap",
@@ -1979,6 +1991,7 @@ function Footer({
       textDecoration: "none"
     }
   }, l))), /*#__PURE__*/React.createElement("p", {
+    className: "ft-copy",
     style: {
       fontSize: 12,
       textAlign: "right",
