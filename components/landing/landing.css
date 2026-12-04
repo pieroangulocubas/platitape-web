@@ -393,3 +393,10 @@ section [style*="scroll-snap-type"]::-webkit-scrollbar { display: none; }
   .ft-links a { padding: 2px 0; }
   .ft-copy { text-align: left !important; }
 }
+
+/* Safari / iOS / iPadOS: el multiply sobre <video> no funciona y se ve el fondo blanco
+   como un recuadro. Ahí mostramos la llama recortada (PNG con transparencia). */
+@supports (font: -apple-system-body) {
+  .hero-vid { display: none !important; }
+  .hero-cut { display: block !important; }
+}
