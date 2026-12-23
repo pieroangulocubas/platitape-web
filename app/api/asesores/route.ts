@@ -65,7 +65,7 @@ export async function POST(req: Request) {
   }
   const meta = extractMeta(body, req.headers.get("user-agent") ?? "");
 
-  // 6. Persistir (Sheets) y avisar al equipo.
+  // 6. Persistir (base de datos) y avisar al equipo.
   try {
     const r = await processAsesor(result.data, meta);
     if (!r.ok) {

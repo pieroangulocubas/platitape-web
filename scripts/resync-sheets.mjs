@@ -22,6 +22,7 @@ try {
   rows = await sql`
     select *, to_char(fecha_nacimiento, 'YYYY-MM-DD') as fecha_txt from public.leads
      where sheets_synced = false
+       and tipo <> 'captador' -- las postulaciones de asesores no van a Sheets
      order by created_at asc
      limit 500`;
 } catch (err) {
