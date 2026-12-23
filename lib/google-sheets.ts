@@ -137,28 +137,3 @@ export async function mirrorRegistro(row: string[]): Promise<boolean> {
   if (!sheetsEnabled) return false;
   return withRetry(() => appendRegistro(row).then(() => undefined));
 }
-
-const ASESOR_HEADERS = [
-  "Fecha de postulación",
-  "Nombres y apellidos",
-  "DNI",
-  "Celular",
-  "Correo",
-  "Ciudad",
-  "Experiencia comercial",
-  "Estado",
-  ...META_HEADERS,
-  "CCI",
-];
-
-/** Postulaciones al Programa de Asesores (pestaña propia del mismo spreadsheet). */
-export async function mirrorAsesor(row: string[]): Promise<boolean> {
-  if (!sheetsEnabled) return false;
-  // La pestaña real del spreadsheet se llama "Captadores" (en .env.local va como
-  // GOOGLE_SHEETS_CAPTADORES_SHEET_NAME). Antes se buscaba "Asesores", que no existe.
-  const sheetName =
-    process.env.GOOGLE_SHEETS_ASESORES_SHEET_NAME ||
-    process.env.GOOGLE_SHEETS_CAPTADORES_SHEET_NAME ||
-    "Captadores";
-  return withRetry(() => appendRow(sheetName, ASESOR_HEADERS, row));
-}

@@ -1,6 +1,5 @@
-import { sheetsEnabled, resendEnabled, dbEnabled } from "./config";
-import { insertLead, markSheetsSynced } from "./db";
-import { mirrorAsesor } from "./google-sheets";
+import { resendEnabled, dbEnabled } from "./config";
+import { insertLead } from "./db";
 import { sendTeamNotification } from "./email";
 import type { AsesorInput, LeadMeta } from "./validation";
 
@@ -19,7 +18,7 @@ const EXPERIENCIA_LABEL: Record<string, string> = {
 /**
  * Registra una postulación al Programa de Asesores. Toda postulación entra
  * como "Pendiente de aprobación": nadie opera como asesor sin aprobación
- * del equipo. Destinos: pestaña "Asesores" de Sheets + aviso al equipo.
+ * del equipo. Destinos: base de datos + aviso al equipo por correo.
  */
 export async function processAsesor(d: AsesorInput, m: LeadMeta): Promise<AsesorResult> {
   // Opción de la landing anterior -> etiqueta; texto libre (landing v2) -> tal cual.
@@ -27,7 +26,6 @@ export async function processAsesor(d: AsesorInput, m: LeadMeta): Promise<Asesor
 
   let persisted = false;
   let duplicate = false;
-  let leadId: string | undefined;
 
   // 1) Base de datos (fuente de verdad). Tipo "captador"; los datos propios del
   //    asesor (DNI, experiencia, CCI) van en `mensaje` para no tocar el esquema.
@@ -53,36 +51,14 @@ export async function processAsesor(d: AsesorInput, m: LeadMeta): Promise<Asesor
     if (r.ok) {
       persisted = true;
       duplicate = r.duplicate;
-      leadId = r.id;
     } else {
       console.error("[asesores] insert en la base falló:", r.error);
     }
   }
 
-  // 2) Espejo en Sheets (pestaña de captadores).
-  if (sheetsEnabled && !duplicate) {
-    const mirrored = await mirrorAsesor([
-      new Date().toISOString(),
-      d.nombre,
-      d.dni,
-      d.telefono,
-      d.correo,
-      d.ciudad,
-      experiencia,
-      "Pendiente de aprobación",
-      m.utmSource,
-      m.utmMedium,
-      m.utmCampaign,
-      m.referrer,
-      m.userAgent,
-      d.cci, // al final para no desplazar las columnas existentes
-    ]);
-    if (mirrored) persisted = true;
-    if (leadId) markSheetsSynced(leadId, mirrored).catch(() => {});
-  }
-
+  // 2) Aviso al equipo por correo. Las postulaciones no se copian a Google Sheets.
   if (resendEnabled && !duplicate) {
-    await sendTeamNotification({
+    const notified = await sendTeamNotification({
       tipo: "Postulación al Programa de Asesores",
       nombre: d.nombre,
       dni: d.dni,
@@ -94,8 +70,8 @@ export async function processAsesor(d: AsesorInput, m: LeadMeta): Promise<Asesor
       "utm source": m.utmSource,
       "utm campaign": m.utmCampaign,
     });
-    // Sin Sheets, el aviso por correo es el único registro de la postulación.
-    if (!sheetsEnabled && !dbEnabled) persisted = true;
+    // Si la base falló, el aviso por correo queda como registro de la postulación.
+    if (notified) persisted = true;
   }
 
   if (!persisted) {

@@ -182,9 +182,9 @@ export async function sendReclamoNotification(
   }
 }
 
-/** Aviso al equipo de un lead nuevo. No lanza. */
-export async function sendTeamNotification(fields: Record<string, string>): Promise<void> {
-  if (!resendEnabled || !LEAD_NOTIFICATION_EMAIL) return;
+/** Aviso al equipo de un lead nuevo. No lanza; devuelve si el correo se envió. */
+export async function sendTeamNotification(fields: Record<string, string>): Promise<boolean> {
+  if (!resendEnabled || !LEAD_NOTIFICATION_EMAIL) return false;
   const rows = Object.entries(fields)
     .filter(([, v]) => v)
     .map(
@@ -202,7 +202,9 @@ export async function sendTeamNotification(fields: Record<string, string>): Prom
         <table style="border-collapse:collapse">${rows}</table>
       </div>`,
     });
+    return true;
   } catch (err) {
     console.error("[email] fallo al enviar aviso al equipo:", err);
+    return false;
   }
 }
